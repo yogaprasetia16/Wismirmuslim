@@ -101,9 +101,9 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:32px 20px}
 .mo{position:fixed;inset:0;z-index:50;background:rgba(20,15,12,.62);display:none;align-items:center;justify-content:center;padding:16px}
 .mo.on{display:flex;animation:fi .2s}
 @keyframes fi{from{opacity:0}}
-.md{background:var(--bg);color:var(--ink);border-radius:18px;max-width:880px;width:100%;max-height:92vh;overflow:auto;display:grid;position:relative;animation:pop .25s cubic-bezier(.2,.7,.2,1)}
+.md{grid-template-columns:minmax(0,1fr);background:var(--bg);color:var(--ink);border-radius:18px;max-width:880px;width:100%;max-height:92vh;overflow:auto;display:grid;position:relative;animation:pop .25s cubic-bezier(.2,.7,.2,1)}
 @keyframes pop{from{transform:translateY(14px) scale(.98);opacity:0}}
-@media(min-width:760px){.md{grid-template-columns:1fr 1fr}}
+@media(min-width:760px){.md{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .gal .main{aspect-ratio:3/4;position:relative;overflow:hidden;background:var(--line)}
 .gal .main img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .th{display:flex;gap:8px;padding:10px;overflow-x:auto}
@@ -114,10 +114,10 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:32px 20px}
 .gal .mh{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:56px 92px 14px 18px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.66));text-shadow:0 1px 8px rgba(0,0,0,.4);pointer-events:none;overflow-wrap:anywhere}
 .gal .mt{margin:0;font-size:30px;line-height:1.1}.gal .ms{margin:6px 0 0;font-size:14px;line-height:1.4;opacity:.95}
 .dt dl{margin:0;display:grid;gap:8px}.dt dt{font-size:13px;color:var(--muted)}.dt dd{margin:0}
-.dt .desc{color:var(--muted);margin:0;white-space:pre-line}
+.cpr{display:flex;flex-wrap:wrap;gap:8px}.cpd{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}.cpd svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.dt .spec>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}.dt .spec dt{padding-top:1px}.dt .spec dd{font-size:15px;line-height:1.6;min-width:0;overflow-wrap:anywhere}.dt .spec .dtx{color:var(--ink)}.dt .desc{color:var(--muted);margin:0;white-space:pre-line}
 .x{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .shr{position:absolute;right:58px;top:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.2);padding:0}
-.shr svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dlb{right:104px}.shr svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;max-width:min(90vw,380px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.mo.on,.md{animation:none}}
 .logo svg{display:block;height:30px;width:auto;color:var(--accent)}
@@ -426,6 +426,28 @@ function deepLink(){
  const k=slugs(D).indexOf(q);if(k<0)return; // mungkin produknya baru datang di pembacaan Sheet berikutnya
  deepDone=true;openM(k)}
 function toast(t){const o=document.createElement("div");o.className="toast";o.setAttribute("role","status");o.textContent=t;document.body.appendChild(o);setTimeout(()=>o.remove(),3200)}
+// Unduh foto yang sedang dilihat. HP: lembar bagikan dengan file (ada "Simpan Gambar" / Galeri); laptop atau jika tidak didukung: unduh biasa.
+async function downloadP(){
+ const k=+$("md").dataset.k,p=D[k];if(!p)return;const u=photos(p)[gi];if(!u)return;
+ const nm=(slugs(D)[k]||"produk")+"-"+(gi+1)+".jpg";
+ try{
+  const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();
+  const f=new File([b],nm,{type:b.type||"image/jpeg"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==="AbortError")return}}
+  const a=document.createElement("a"),o=URL.createObjectURL(b);a.href=o;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(o),4000);toast("Foto diunduh")
+ }catch(e){toast("Foto belum bisa diunduh, coba lagi")}}
+// Salin semua isi detail (Nama produk, Bahan, Ukuran, Detail) sebagai teks biasa.
+async function copyD(){
+ const rows=[...document.querySelectorAll("#md .spec>div")].map(d=>d.querySelector("dt").textContent+": "+(d.querySelector("dd").innerText||d.querySelector("dd").textContent).replace(/\s*\n\s*/g,"\n").trim());
+ const t=rows.join("\n");
+ try{await navigator.clipboard.writeText(t);toast("Detail disalin")}
+ catch(e){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand("copy")}catch(x){}a.remove();toast(ok?"Detail disalin":"Gagal menyalin")}}
+// Salin foto yang sedang dilihat ke clipboard (PNG), tanpa unduh. Jika perangkat tidak mengizinkan: sarankan Unduh.
+function copyI(){
+ const k=+$("md").dataset.k,p=D[k];if(!p)return;const u=photos(p)[gi];if(!u)return;
+ if(!(navigator.clipboard&&window.ClipboardItem)){toast("Perangkat ini belum bisa salin foto, pakai tombol Unduh");return}
+ const png=fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>createImageBitmap(b)).then(bm=>new Promise((ok,no)=>{const c=document.createElement("canvas");c.width=bm.width;c.height=bm.height;c.getContext("2d").drawImage(bm,0,0);c.toBlob(x=>x?ok(x):no(),"image/png")}));
+ navigator.clipboard.write([new ClipboardItem({"image/png":png})]).then(()=>toast("Foto disalin")).catch(()=>toast("Foto belum bisa disalin, pakai tombol Unduh"))}
 async function shareP(){
  const k=+$("md").dataset.k,p=D[k];if(!p)return;
  track("share",slugs(D)[k]);
@@ -438,12 +460,13 @@ function openM(k){
  track("product",slugs(D)[k],true);
  const ph=photos(p);
  const msg=`Halo WISMIR, saya tertarik dengan "${p.nama}". Apakah masih tersedia? Mohon info ukuran dan warna yang ready.`;
- $("md").innerHTML=`<button class="x" id="mx" aria-label="Tutup">&times;</button><button class="shr" id="shr" type="button" aria-label="Bagikan produk" title="Bagikan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
+ $("md").innerHTML=`<button class="x" id="mx" aria-label="Tutup">&times;</button><button class="shr dlb" id="dlb" type="button" aria-label="Unduh foto" title="Unduh foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="shr" id="shr" type="button" aria-label="Bagikan produk" title="Bagikan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
  <div class="gal"><div class="main" id="gm" style="background:linear-gradient(160deg,${GR[k%GR.length]})">${yes(p.sale)||yes(p.terbaru)?`<div class="bdg">${yes(p.terbaru)?`<span class="new-b">NEW</span>`:""}${yes(p.sale)?`<span class="sale-b">SALE</span>`:""}</div>`:""}<div class="mh"><h2 class="mt" id="mt">${esc(p.nama)}</h2>${[p.bahan,p.ukuran].filter(Boolean).length?`<p class="ms">${[p.bahan,p.ukuran&&"Ukuran "+p.ukuran].filter(Boolean).map(esc).join(" · ")}</p>`:""}</div><div class="trk" id="gp">${ph.map((u,i)=>slide(u,p.nama,i)).join("")}</div>${ph.length>1?`<button class="ar l" data-d="-1" aria-label="Foto sebelumnya">&#8249;</button><button class="ar r" data-d="1" aria-label="Foto berikutnya">&#8250;</button><span class="cnt" id="gc">1 / ${ph.length}</span>`:""}</div>
  ${ph.length>1?`<div class="th">${ph.map((u,i)=>`<button data-i="${i}" aria-label="Foto ${i+1}" aria-current="${i===0}"><img src="${esc(thumbOf(u))}"${thumbOf(u)!==u?` data-full="${esc(u)}"`:""} alt="" referrerpolicy="no-referrer" loading="lazy" onerror="imgErr(this)"></button>`).join("")}</div>`:""}</div>
  <div class="dt">${p.harga?`<div class="pr">${yes(p.sale)&&p.harga_normal?`<s class="old">${esc(p.harga_normal)}</s>`:""}${esc(p.harga)}</div>`:""}
- ${p.detail?`<dl><div><dt>Detail</dt><dd><div class="dtx${p.detail.length>260?" clamp":""}" id="dtx">${fmt(p.detail)}</div>${p.detail.length>260?`<button class="more" id="more">Baca selengkapnya</button>`:""}</dd></div></dl>`:""}
- ${p.deskripsi?`<p class="desc">${esc(p.deskripsi)}</p>`:""}
+ ${(()=>{const dtl=[p.detail&&fmt(p.detail),p.deskripsi&&esc(p.deskripsi).replace(/\n/g,"<br>")].filter(Boolean).join("<br>"),long=((p.detail||"")+(p.deskripsi||"")).length>260;
+ const rows=[["Produk",esc(p.nama)],p.bahan&&["Bahan",esc(p.bahan)],p.ukuran&&["Ukuran",esc(p.ukuran)],dtl&&["Detail",`<div class="dtx${long?" clamp":""}" id="dtx">${dtl}</div>${long?`<button class="more" id="more">Baca selengkapnya</button>`:""}`]].filter(Boolean);
+ return `<dl class="spec">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl><div class="cpr"><button class="cpd" id="cpp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><span>Salin foto</span></button><button class="cpd" id="cpd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Salin detail</span></button></div>`})()}
  <a class="btn wa" target="_blank" rel="noopener" href="${wa(msg)}">${WAI}Pesan via WhatsApp</a></div>`;
  $("md").dataset.k=k;gi=0;$("gp").addEventListener("scroll",syncP,{passive:true});
  lastF=document.activeElement;
@@ -474,6 +497,9 @@ function closeM(){$("mo").classList.remove("on");document.body.style.overflow=""
 $("mo").addEventListener("click",e=>{
  if(e.target===$("mo")||e.target.closest("#mx"))return closeM();
  if(e.target.closest("#shr"))return shareP();
+ if(e.target.closest("#dlb"))return downloadP();
+ if(e.target.closest("#cpd"))return copyD();
+ if(e.target.closest("#cpp"))return copyI();
  const b=e.target.closest(".th button"),ar=e.target.closest(".ar");
  if(b)showP(+b.dataset.i);
  if(ar)showP(gi+ +ar.dataset.d);
