@@ -440,6 +440,23 @@ function zipOf(fs){ // fs=[{name,data:Uint8Array}], tanpa kompresi (JPEG sudah t
  let cs=0;C.forEach(a=>cs+=a.length);
  const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(fs.length),...u16(fs.length),...u32(cs),...u32(off),0,0]);
  return new Blob([...P,...C,end],{type:"application/zip"})}
+// Foto pertama untuk diunduh: foto asli + bayangan gelap di bawah + teks Judul, Bahan, Ukuran (tampilan sama dengan di popup).
+async function stampP(b,p){
+ const sub=[p.bahan&&"bahan : "+p.bahan,p.ukuran&&"ukuran : "+p.ukuran].filter(Boolean);
+ try{await document.fonts.load('600 40px "Cormorant Garamond"');await document.fonts.load('400 20px "Nunito Sans"')}catch(e){}
+ const bm=await createImageBitmap(b),W=bm.width,H=bm.height,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+ x.drawImage(bm,0,0);
+ const pad=W*.05,tf=W*.075,sf=W*.036,mw=W-pad*2;
+ const wrap=(t,f)=>{x.font=f;const o=[];let l="";t.split(/\s+/).forEach(w=>{const n=l?l+" "+w:w;if(l&&x.measureText(n).width>mw){o.push(l);l=w}else l=n});if(l)o.push(l);return o};
+ const tl=wrap(p.nama,'600 '+tf+'px "Cormorant Garamond",serif'),sl=sub.flatMap(t=>wrap(t,'400 '+sf+'px "Nunito Sans",sans-serif'));
+ const th=tf*1.12,sh=sf*1.4,bh=tl.length*th+sl.length*sh+(sl.length?sf*.4:0)+pad*.8,gh=Math.min(H*.6,bh+W*.16);
+ const g=x.createLinearGradient(0,H-gh,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.7)");x.fillStyle=g;x.fillRect(0,H-gh,W,gh);
+ x.fillStyle="#fff";x.textBaseline="alphabetic";x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=W*.01;
+ let y=H-pad*.8-tl.length*th-(sl.length?sf*.4:0)-sl.length*sh;
+ x.font='600 '+tf+'px "Cormorant Garamond",serif';tl.forEach((t,i)=>{x.fillText(t,pad,y+i*th+tf*.8)});
+ y+=tl.length*th+(sl.length?sf*.4:0);
+ x.font='400 '+sf+'px "Nunito Sans",sans-serif';sl.forEach((t,i)=>{x.fillText(t,pad,y+i*sh+sf*.9)});
+ return await new Promise((ok,no)=>c.toBlob(r=>r?ok(r):no(),"image/jpeg",.92))}
 let dlBusy=false;
 async function downloadP(){
  if(dlBusy)return;const k=+$("md").dataset.k,p=D[k];if(!p)return;const L=photos(p);if(!L.length)return;
@@ -447,6 +464,7 @@ async function downloadP(){
  if(L.length>1)toast("Menyiapkan "+L.length+" foto…");
  try{
   const bl=await Promise.all(L.map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()})));
+  try{bl[0]=await stampP(bl[0],p)}catch(e){} // foto pertama diberi teks Judul / Bahan / Ukuran seperti di popup; gagal = foto asli
   const fl=bl.map((b,i)=>new File([b],sl+"-"+(i+1)+".jpg",{type:b.type||"image/jpeg"}));
   if(navigator.canShare&&navigator.canShare({files:fl})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:fl});return}catch(e){if(e&&e.name==="AbortError")return}}
   let blob,nm;
