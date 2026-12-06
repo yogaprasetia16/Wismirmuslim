@@ -457,19 +457,27 @@ async function stampP(b,p){
  y+=tl.length*th+(sl.length?sf*.4:0);
  x.font='400 '+sf+'px "Nunito Sans",sans-serif';sl.forEach((t,i)=>{x.fillText(t,pad,y+i*sh+sf*.9)});
  return await new Promise((ok,no)=>c.toBlob(r=>r?ok(r):no(),"image/jpeg",.92))}
-let dlBusy=false;
+let dlBusy=false,prep={k:-1,p:null,fl:null};
+// Foto produk disiapkan di muka (diunduh + foto pertama diberi teks) supaya di HP tombol Unduh langsung membuka lembar bagikan: browser HP hanya mengizinkan "bagikan" sesaat setelah ditekan.
+function prepP(k){
+ if(prep.k===k)return prep.p;const p=D[k];prep.k=k;prep.fl=null;
+ const pr=Promise.all(photos(p).map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()}))).then(async bl=>{
+  try{bl[0]=await stampP(bl[0],p)}catch(e){}
+  const sl=slugs(D)[k]||"produk";return bl.map((b,i)=>new File([b],sl+"-"+(i+1)+".jpg",{type:b.type||"image/jpeg"}))});
+ prep.p=pr;pr.then(f=>{if(prep.p===pr)prep.fl=f},()=>{if(prep.p===pr)prep.k=-1});return pr}
 async function downloadP(){
- if(dlBusy)return;const k=+$("md").dataset.k,p=D[k];if(!p)return;const L=photos(p);if(!L.length)return;
- dlBusy=true;const sl=slugs(D)[k]||"produk";
- if(L.length>1)toast("Menyiapkan "+L.length+" foto…");
+ if(dlBusy)return;const k=+$("md").dataset.k,p=D[k];if(!p)return;if(!photos(p).length)return;
+ const touch=matchMedia("(pointer:coarse)").matches,can=f=>touch&&navigator.canShare&&navigator.canShare({files:f});
+ // Foto sudah siap: bagikan langsung, tanpa menunggu apa pun
+ if(prep.k===k&&prep.fl&&can(prep.fl)){try{await navigator.share({files:prep.fl});return}catch(e){if(e&&e.name==="AbortError")return}}
+ dlBusy=true;
  try{
-  const bl=await Promise.all(L.map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()})));
-  try{bl[0]=await stampP(bl[0],p)}catch(e){} // foto pertama diberi teks Judul / Bahan / Ukuran seperti di popup; gagal = foto asli
-  const fl=bl.map((b,i)=>new File([b],sl+"-"+(i+1)+".jpg",{type:b.type||"image/jpeg"}));
-  if(navigator.canShare&&navigator.canShare({files:fl})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:fl});return}catch(e){if(e&&e.name==="AbortError")return}}
+  const n=photos(p).length;if(n>1)toast("Menyiapkan "+n+" foto…");
+  const fl=await prepP(k);
+  if(can(fl)){try{await navigator.share({files:fl});return}catch(e){if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){toast("Foto sudah siap, tekan Unduh sekali lagi");return}}}
   let blob,nm;
   if(fl.length===1){blob=fl[0];nm=fl[0].name}
-  else{const fs=[];for(let i=0;i<fl.length;i++)fs.push({name:fl[i].name,data:new Uint8Array(await fl[i].arrayBuffer())});blob=zipOf(fs);nm=sl+".zip"}
+  else{const fs=[];for(let i=0;i<fl.length;i++)fs.push({name:fl[i].name,data:new Uint8Array(await fl[i].arrayBuffer())});blob=zipOf(fs);nm=(slugs(D)[+$("md").dataset.k]||"produk")+".zip"}
   const a=document.createElement("a"),o=URL.createObjectURL(blob);a.href=o;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(o),4000);toast(fl.length>1?"Semua foto diunduh (zip)":"Foto diunduh")
  }catch(e){toast("Foto belum bisa diunduh, coba lagi")}finally{dlBusy=false}}
 // Salin semua isi detail (Nama produk, Bahan, Ukuran, Detail) sebagai teks biasa.
@@ -504,7 +512,7 @@ function openM(k){
  const rows=[["Produk",esc(p.nama)],p.bahan&&["Bahan",esc(p.bahan)],p.ukuran&&["Ukuran",esc(p.ukuran)],dtl&&["Detail",`<div class="dtx${long?" clamp":""}" id="dtx">${dtl}</div>${long?`<button class="more" id="more">Baca selengkapnya</button>`:""}`]].filter(Boolean);
  return `<dl class="spec">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl><div class="cpr"><button class="cpd" id="cpp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><span>Salin foto</span></button><button class="cpd" id="cpd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Salin detail</span></button></div>`})()}
  <a class="btn wa" target="_blank" rel="noopener" href="${wa(msg)}">${WAI}Pesan via WhatsApp</a></div>`;
- $("md").dataset.k=k;gi=0;$("gp").addEventListener("scroll",syncP,{passive:true});
+ $("md").dataset.k=k;gi=0;try{if(matchMedia("(pointer:coarse)").matches&&!(navigator.connection&&navigator.connection.saveData))prepP(k).catch(()=>{})}catch(e){}$("gp").addEventListener("scroll",syncP,{passive:true});
  lastF=document.activeElement;
  $("mo").classList.add("on");document.body.style.overflow="hidden";
  try{history.replaceState(null,"","?p="+slugs(D)[k])}catch(e){}
