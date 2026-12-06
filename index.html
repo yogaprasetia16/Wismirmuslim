@@ -117,7 +117,7 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:32px 20px}
 .cpr{display:flex;flex-wrap:wrap;gap:8px}.cpd{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit;font-size:13px}.cpd svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.dt .spec>div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px}.dt .spec dt{padding-top:1px}.dt .spec dd{font-size:15px;line-height:1.6;min-width:0;overflow-wrap:anywhere}.dt .spec .dtx{color:var(--ink)}.dt .desc{color:var(--muted);margin:0;white-space:pre-line}
 .x{position:absolute;right:12px;top:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.2)}
 .shr{position:absolute;right:58px;top:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:var(--surface);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.2);padding:0}
-.dlb{right:104px}.shr svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dlb{right:104px}.dlb.ld svg{opacity:0}.dlb.ld::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:dlsp .7s linear infinite}.dlb.rd{background:var(--wa);color:#fff}@keyframes dlsp{to{transform:rotate(360deg)}}.shr svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:70;max-width:min(90vw,380px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 @media (prefers-reduced-motion:reduce){.mo.on,.md{animation:none}}
 .logo svg{display:block;height:30px;width:auto;color:var(--accent)}
@@ -458,6 +458,7 @@ async function stampP(b,p){
  x.font='400 '+sf+'px "Nunito Sans",sans-serif';sl.forEach((t,i)=>{x.fillText(t,pad,y+i*sh+sf*.9)});
  return await new Promise((ok,no)=>c.toBlob(r=>r?ok(r):no(),"image/jpeg",.92))}
 let dlBusy=false,prep={k:-1,p:null,fl:null};
+const dlState=c=>{const b=$("dlb");if(b){b.classList.toggle("ld",c==="ld");b.classList.toggle("rd",c==="rd")}};
 // Foto produk disiapkan di muka (diunduh + foto pertama diberi teks) supaya di HP tombol Unduh langsung membuka lembar bagikan: browser HP hanya mengizinkan "bagikan" sesaat setelah ditekan.
 function prepP(k){
  if(prep.k===k)return prep.p;const p=D[k];prep.k=k;prep.fl=null;
@@ -469,12 +470,12 @@ async function downloadP(){
  if(dlBusy)return;const k=+$("md").dataset.k,p=D[k];if(!p)return;if(!photos(p).length)return;
  const touch=matchMedia("(pointer:coarse)").matches,can=f=>touch&&navigator.canShare&&navigator.canShare({files:f});
  // Foto sudah siap: bagikan langsung, tanpa menunggu apa pun
- if(prep.k===k&&prep.fl&&can(prep.fl)){try{await navigator.share({files:prep.fl});return}catch(e){if(e&&e.name==="AbortError")return}}
+ if(prep.k===k&&prep.fl&&can(prep.fl)){dlState("");try{await navigator.share({files:prep.fl});return}catch(e){if(e&&e.name==="AbortError")return}}
  dlBusy=true;
  try{
   const n=photos(p).length;if(n>1)toast("Menyiapkan "+n+" foto…");
-  const fl=await prepP(k);
-  if(can(fl)){try{await navigator.share({files:fl});return}catch(e){if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){toast("Foto sudah siap, tekan Unduh sekali lagi");return}}}
+  dlState("ld");let fl;try{fl=await prepP(k)}finally{dlState("")}
+  if(can(fl)){try{await navigator.share({files:fl});return}catch(e){if(e&&e.name==="AbortError")return;if(e&&e.name==="NotAllowedError"){dlState("rd");toast("Foto siap, tekan tombol hijau untuk bagikan");return}}}
   let blob,nm;
   if(fl.length===1){blob=fl[0];nm=fl[0].name}
   else{const fs=[];for(let i=0;i<fl.length;i++)fs.push({name:fl[i].name,data:new Uint8Array(await fl[i].arrayBuffer())});blob=zipOf(fs);nm=(slugs(D)[+$("md").dataset.k]||"produk")+".zip"}
@@ -512,7 +513,7 @@ function openM(k){
  const rows=[["Produk",esc(p.nama)],p.bahan&&["Bahan",esc(p.bahan)],p.ukuran&&["Ukuran",esc(p.ukuran)],dtl&&["Detail",`<div class="dtx${long?" clamp":""}" id="dtx">${dtl}</div>${long?`<button class="more" id="more">Baca selengkapnya</button>`:""}`]].filter(Boolean);
  return `<dl class="spec">${rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join("")}</dl><div class="cpr"><button class="cpd" id="cpp" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg><span>Salin foto</span></button><button class="cpd" id="cpd" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg><span>Salin detail</span></button></div>`})()}
  <a class="btn wa" target="_blank" rel="noopener" href="${wa(msg)}">${WAI}Pesan via WhatsApp</a></div>`;
- $("md").dataset.k=k;gi=0;try{if(matchMedia("(pointer:coarse)").matches&&!(navigator.connection&&navigator.connection.saveData))prepP(k).catch(()=>{})}catch(e){}$("gp").addEventListener("scroll",syncP,{passive:true});
+ $("md").dataset.k=k;gi=0;try{if(matchMedia("(pointer:coarse)").matches&&!(navigator.connection&&navigator.connection.saveData)){dlState("ld");prepP(k).then(()=>{if(+$("md").dataset.k===k)dlState("")},()=>{dlState("")})}}catch(e){}$("gp").addEventListener("scroll",syncP,{passive:true});
  lastF=document.activeElement;
  $("mo").classList.add("on");document.body.style.overflow="hidden";
  try{history.replaceState(null,"","?p="+slugs(D)[k])}catch(e){}
