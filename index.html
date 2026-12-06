@@ -12,14 +12,14 @@
 <meta property="og:url" content="https://wismir.id/">
 <meta property="og:title" content="WISMIR – Busana Muslim Wanita, Thamrin City Jakarta">
 <meta property="og:description" content="Busana muslim harian berbahan katun premium. Ready ecer, grosir, dan seragaman. Dua toko di Thamrin City, Jakarta Pusat.">
-<meta property="og:image" content="https://wismir.id/og-image.jpg?v=0a9973a1">
+<meta property="og:image" content="https://wismir.id/og-image.jpg?v=11c60d26">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Toko WISMIR di Thamrin City dengan koleksi gamis berbagai warna">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="WISMIR – Busana Muslim Wanita, Thamrin City Jakarta">
 <meta name="twitter:description" content="Busana muslim harian berbahan katun premium. Ready ecer, grosir, dan seragaman.">
-<meta name="twitter:image" content="https://wismir.id/og-image.jpg?v=0a9973a1">
+<meta name="twitter:image" content="https://wismir.id/og-image.jpg?v=11c60d26">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,8 +27,8 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"WebSite","@id":"https://wismir.id/#website","url":"https://wismir.id/","name":"WISMIR","inLanguage":"id"},
-{"@type":"ClothingStore","@id":"https://wismir.id/#toko1","name":"WISMIR by Uni Karmila (Toko 1)","url":"https://wismir.id/","image":"https://wismir.id/og-image.jpg?v=0a9973a1","description":"Busana muslim wanita harian berbahan katun premium. Ready ecer, grosir, dan seragaman.","telephone":"+6285156643718","openingHours":"Mo-Su 08:00-17:00","address":{"@type":"PostalAddress","streetAddress":"Thamrin City, Lantai Dasar 1, Blok C6 No. 1","addressLocality":"Jakarta Pusat","addressRegion":"DKI Jakarta","addressCountry":"ID"},"sameAs":["https://instagram.com/wismirmuslim","https://www.tiktok.com/@wismirmuslim"]},
-{"@type":"ClothingStore","@id":"https://wismir.id/#toko2","name":"WISMIR by Uni Karmila (Toko 2)","url":"https://wismir.id/","image":"https://wismir.id/og-image.jpg?v=0a9973a1","description":"Busana muslim wanita harian berbahan katun premium. Ready ecer, grosir, dan seragaman.","telephone":"+6285156643718","openingHours":"Mo-Su 08:00-17:00","address":{"@type":"PostalAddress","streetAddress":"Thamrin City, Lantai Dasar 1, Blok ECL No. 38","addressLocality":"Jakarta Pusat","addressRegion":"DKI Jakarta","addressCountry":"ID"},"sameAs":["https://instagram.com/wismirmuslim","https://www.tiktok.com/@wismirmuslim"]}
+{"@type":"ClothingStore","@id":"https://wismir.id/#toko1","name":"WISMIR by Uni Karmila (Toko 1)","url":"https://wismir.id/","image":"https://wismir.id/og-image.jpg?v=11c60d26","description":"Busana muslim wanita harian berbahan katun premium. Ready ecer, grosir, dan seragaman.","telephone":"+6285156643718","openingHours":"Mo-Su 08:00-17:00","address":{"@type":"PostalAddress","streetAddress":"Thamrin City, Lantai Dasar 1, Blok C6 No. 1","addressLocality":"Jakarta Pusat","addressRegion":"DKI Jakarta","addressCountry":"ID"},"sameAs":["https://instagram.com/wismirmuslim","https://www.tiktok.com/@wismirmuslim"]},
+{"@type":"ClothingStore","@id":"https://wismir.id/#toko2","name":"WISMIR by Uni Karmila (Toko 2)","url":"https://wismir.id/","image":"https://wismir.id/og-image.jpg?v=11c60d26","description":"Busana muslim wanita harian berbahan katun premium. Ready ecer, grosir, dan seragaman.","telephone":"+6285156643718","openingHours":"Mo-Su 08:00-17:00","address":{"@type":"PostalAddress","streetAddress":"Thamrin City, Lantai Dasar 1, Blok ECL No. 38","addressLocality":"Jakarta Pusat","addressRegion":"DKI Jakarta","addressCountry":"ID"},"sameAs":["https://instagram.com/wismirmuslim","https://www.tiktok.com/@wismirmuslim"]}
 ]}
 </script>
 <link rel="preconnect" href="https://docs.google.com" crossorigin>
@@ -426,16 +426,34 @@ function deepLink(){
  const k=slugs(D).indexOf(q);if(k<0)return; // mungkin produknya baru datang di pembacaan Sheet berikutnya
  deepDone=true;openM(k)}
 function toast(t){const o=document.createElement("div");o.className="toast";o.setAttribute("role","status");o.textContent=t;document.body.appendChild(o);setTimeout(()=>o.remove(),3200)}
-// Unduh foto yang sedang dilihat. HP: lembar bagikan dengan file (ada "Simpan Gambar" / Galeri); laptop atau jika tidak didukung: unduh biasa.
+// Unduh SEMUA foto produk. HP: lembar bagikan dengan semua file (WhatsApp / Galeri); laptop atau jika tidak didukung: satu file .zip. Satu foto saja = file foto biasa.
+const crcT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
+function zipOf(fs){ // fs=[{name,data:Uint8Array}], tanpa kompresi (JPEG sudah terkompres)
+ const E=new TextEncoder(),P=[],C=[];let off=0;
+ const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>24&255];
+ fs.forEach(f=>{const n=E.encode(f.name),c=crc32(f.data),sz=f.data.length;
+  const lh=new Uint8Array([0x50,0x4b,3,4,20,0,0,8,0,0,0,0,0,0,...u32(c),...u32(sz),...u32(sz),...u16(n.length),0,0]);
+  P.push(lh,n,f.data);
+  C.push(new Uint8Array([0x50,0x4b,1,2,20,0,20,0,0,8,0,0,0,0,0,0,...u32(c),...u32(sz),...u32(sz),...u16(n.length),0,0,0,0,0,0,0,0,0,0,0,0,...u32(off)]),n);
+  off+=lh.length+n.length+sz});
+ let cs=0;C.forEach(a=>cs+=a.length);
+ const end=new Uint8Array([0x50,0x4b,5,6,0,0,0,0,...u16(fs.length),...u16(fs.length),...u32(cs),...u32(off),0,0]);
+ return new Blob([...P,...C,end],{type:"application/zip"})}
+let dlBusy=false;
 async function downloadP(){
- const k=+$("md").dataset.k,p=D[k];if(!p)return;const u=photos(p)[gi];if(!u)return;
- const nm=(slugs(D)[k]||"produk")+"-"+(gi+1)+".jpg";
+ if(dlBusy)return;const k=+$("md").dataset.k,p=D[k];if(!p)return;const L=photos(p);if(!L.length)return;
+ dlBusy=true;const sl=slugs(D)[k]||"produk";
+ if(L.length>1)toast("Menyiapkan "+L.length+" foto…");
  try{
-  const r=await fetch(u);if(!r.ok)throw 0;const b=await r.blob();
-  const f=new File([b],nm,{type:b.type||"image/jpeg"});
-  if(navigator.canShare&&navigator.canShare({files:[f]})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:[f]});return}catch(e){if(e&&e.name==="AbortError")return}}
-  const a=document.createElement("a"),o=URL.createObjectURL(b);a.href=o;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(o),4000);toast("Foto diunduh")
- }catch(e){toast("Foto belum bisa diunduh, coba lagi")}}
+  const bl=await Promise.all(L.map(u=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.blob()})));
+  const fl=bl.map((b,i)=>new File([b],sl+"-"+(i+1)+".jpg",{type:b.type||"image/jpeg"}));
+  if(navigator.canShare&&navigator.canShare({files:fl})&&matchMedia("(pointer:coarse)").matches){try{await navigator.share({files:fl});return}catch(e){if(e&&e.name==="AbortError")return}}
+  let blob,nm;
+  if(fl.length===1){blob=fl[0];nm=fl[0].name}
+  else{const fs=[];for(let i=0;i<fl.length;i++)fs.push({name:fl[i].name,data:new Uint8Array(await fl[i].arrayBuffer())});blob=zipOf(fs);nm=sl+".zip"}
+  const a=document.createElement("a"),o=URL.createObjectURL(blob);a.href=o;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(o),4000);toast(fl.length>1?"Semua foto diunduh (zip)":"Foto diunduh")
+ }catch(e){toast("Foto belum bisa diunduh, coba lagi")}finally{dlBusy=false}}
 // Salin semua isi detail (Nama produk, Bahan, Ukuran, Detail) sebagai teks biasa.
 async function copyD(){
  const rows=[...document.querySelectorAll("#md .spec>div")].map(d=>d.querySelector("dt").textContent+": "+(d.querySelector("dd").innerText||d.querySelector("dd").textContent).replace(/\s*\n\s*/g,"\n").trim());
@@ -460,7 +478,7 @@ function openM(k){
  track("product",slugs(D)[k],true);
  const ph=photos(p);
  const msg=`Halo WISMIR, saya tertarik dengan "${p.nama}". Apakah masih tersedia? Mohon info ukuran dan warna yang ready.`;
- $("md").innerHTML=`<button class="x" id="mx" aria-label="Tutup">&times;</button><button class="shr dlb" id="dlb" type="button" aria-label="Unduh foto" title="Unduh foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="shr" id="shr" type="button" aria-label="Bagikan produk" title="Bagikan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
+ $("md").innerHTML=`<button class="x" id="mx" aria-label="Tutup">&times;</button><button class="shr dlb" id="dlb" type="button" aria-label="Unduh semua foto" title="Unduh semua foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button><button class="shr" id="shr" type="button" aria-label="Bagikan produk" title="Bagikan"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
  <div class="gal"><div class="main" id="gm" style="background:linear-gradient(160deg,${GR[k%GR.length]})">${yes(p.sale)||yes(p.terbaru)?`<div class="bdg">${yes(p.terbaru)?`<span class="new-b">NEW</span>`:""}${yes(p.sale)?`<span class="sale-b">SALE</span>`:""}</div>`:""}<div class="mh"><h2 class="mt" id="mt">${esc(p.nama)}</h2>${[p.bahan,p.ukuran].filter(Boolean).length?`<p class="ms">${[p.bahan,p.ukuran&&"Ukuran "+p.ukuran].filter(Boolean).map(esc).join(" · ")}</p>`:""}</div><div class="trk" id="gp">${ph.map((u,i)=>slide(u,p.nama,i)).join("")}</div>${ph.length>1?`<button class="ar l" data-d="-1" aria-label="Foto sebelumnya">&#8249;</button><button class="ar r" data-d="1" aria-label="Foto berikutnya">&#8250;</button><span class="cnt" id="gc">1 / ${ph.length}</span>`:""}</div>
  ${ph.length>1?`<div class="th">${ph.map((u,i)=>`<button data-i="${i}" aria-label="Foto ${i+1}" aria-current="${i===0}"><img src="${esc(thumbOf(u))}"${thumbOf(u)!==u?` data-full="${esc(u)}"`:""} alt="" referrerpolicy="no-referrer" loading="lazy" onerror="imgErr(this)"></button>`).join("")}</div>`:""}</div>
  <div class="dt">${p.harga?`<div class="pr">${yes(p.sale)&&p.harga_normal?`<s class="old">${esc(p.harga_normal)}</s>`:""}${esc(p.harga)}</div>`:""}
