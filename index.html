@@ -446,13 +446,13 @@ async function stampP(b,p){
  try{await document.fonts.load('600 40px "Cormorant Garamond"');await document.fonts.load('400 20px "Nunito Sans"')}catch(e){}
  const bm=await createImageBitmap(b),W=bm.width,H=bm.height,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
  x.drawImage(bm,0,0);
- const pad=W*.05,tf=W*.075,sf=W*.036,mw=W-pad*2;
+ const pad=W*.1,bt=H*.18,tf=W*.075,sf=W*.036,mw=W-pad*2; // margin kiri 10%, teks naik 18% dari bawah: aman dari potongan kotak WhatsApp
  const wrap=(t,f)=>{x.font=f;const o=[];let l="";t.split(/\s+/).forEach(w=>{const n=l?l+" "+w:w;if(l&&x.measureText(n).width>mw){o.push(l);l=w}else l=n});if(l)o.push(l);return o};
  const tl=wrap(p.nama,'600 '+tf+'px "Cormorant Garamond",serif'),sl=sub.flatMap(t=>wrap(t,'400 '+sf+'px "Nunito Sans",sans-serif'));
- const th=tf*1.12,sh=sf*1.4,bh=tl.length*th+sl.length*sh+(sl.length?sf*.4:0)+pad*.8,gh=Math.min(H*.6,bh+W*.16);
+ const th=tf*1.12,sh=sf*1.4,bh=tl.length*th+sl.length*sh+(sl.length?sf*.4:0)+bt,gh=Math.min(H*.6,bh+W*.14);
  const g=x.createLinearGradient(0,H-gh,0,H);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.7)");x.fillStyle=g;x.fillRect(0,H-gh,W,gh);
- x.fillStyle="#fff";x.textBaseline="alphabetic";x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=W*.01;
- let y=H-pad*.8-tl.length*th-(sl.length?sf*.4:0)-sl.length*sh;
+ x.fillStyle="#fff";x.textAlign="left";x.textBaseline="alphabetic";x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=W*.01;
+ let y=H-bt-tl.length*th-(sl.length?sf*.4:0)-sl.length*sh;
  x.font='600 '+tf+'px "Cormorant Garamond",serif';tl.forEach((t,i)=>{x.fillText(t,pad,y+i*th+tf*.8)});
  y+=tl.length*th+(sl.length?sf*.4:0);
  x.font='400 '+sf+'px "Nunito Sans",sans-serif';sl.forEach((t,i)=>{x.fillText(t,pad,y+i*sh+sf*.9)});
