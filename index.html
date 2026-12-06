@@ -71,6 +71,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 80
 @media(max-width:560px){.archw .dot:nth-of-type(1){left:-14px!important;width:44px!important;height:44px!important}.archw .dot:nth-of-type(2){right:-12px!important}.archw .dot:nth-of-type(3){right:-14px!important;bottom:26%!important;width:38px!important;height:38px!important}}
 .archw{position:relative;max-width:380px;width:100%;margin:0 auto}.archw .arch{margin:0 auto}.archw .dot{position:absolute;z-index:2;border-radius:50%;opacity:.85;animation:fl 7s ease-in-out infinite}
 @keyframes fl{50%{transform:translateY(-14px)}}
+.arch .hn{opacity:0;transition:opacity .9s ease}.arch .hn.in{opacity:1}.hdots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;z-index:3}.hdots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.55);transition:all .3s}.hdots i.on{background:#fff;width:18px;border-radius:6px}
 .arch .mono{position:absolute;inset:0;display:grid;place-items:center;font:600 120px "Cormorant Garamond",serif;color:rgba(255,255,255,.55)}
 @media (prefers-reduced-motion:reduce){.hero *,.arch,.archw .dot{animation:none!important}html{scroll-behavior:auto}}
 section{padding:32px 0}
@@ -331,11 +332,25 @@ function card(p,i){
  <div class="info" data-k="${D.indexOf(p)}"><h3>${esc(p.nama)}</h3>${p.bahan?`<span class="meta">${esc(p.bahan)}</span>`:""}${p.ukuran?`<span class="meta">Ukuran: ${esc(p.ukuran)}</span>`:""}${p.harga?`<span class="pr">${yes(p.sale)&&p.harga_normal?`<s class="old">${esc(p.harga_normal)}</s>`:""}${esc(p.harga)}</span>`:""}
  <a class="btn wa" target="_blank" rel="noopener" href="${wa(msg)}">${WAI}Pesan</a></div></article>`}
 function hero(){
- const src=photo(HERO_FOTO)||(photos(D.find(p=>yes(p.terbaru)&&photos(p).length)||D.find(p=>photos(p).length)||{})[0]||"");
+ const nl=photo(HERO_FOTO)?[]:D.filter(p=>yes(p.terbaru)&&photos(p).length).slice(0,5).map(p=>photos(p)[0]);
+ const src=photo(HERO_FOTO)||nl[0]||(photos(D.find(p=>photos(p).length)||{})[0]||"");
  if(!src){$("arch").classList.remove("ld");return}
- const cur=$("arch").querySelector("img");if(cur&&cur.getAttribute("src")===src)return;
+ const sig=nl.join("|");if(heroSig===sig&&$("arch").querySelector("img"))return;
+ heroSig=sig;clearInterval(heroT);const od=$("arch").querySelector(".hdots");if(od)od.remove();
+ const cur=$("arch").querySelector("img");if(cur&&cur.getAttribute("src")===src&&nl.length<2)return;
  const im=new Image();im.alt="";im.referrerPolicy="no-referrer";im.fetchPriority="high";
- im.onload=()=>{const o=$("arch").querySelector("img");if(o)o.remove();$("arch").prepend(im);const m=$("mono");if(m)m.remove();$("arch").classList.remove("ld")};im.onerror=()=>{if(src.indexOf("foto/")===0&&!im.dataset.r){im.dataset.r="1";im.src=src.slice(5)}else $("arch").classList.remove("ld")};im.src=src}
+ im.onload=()=>{const o=$("arch").querySelector("img");if(o)o.remove();$("arch").prepend(im);const m=$("mono");if(m)m.remove();$("arch").classList.remove("ld");heroSlides(nl)};im.onerror=()=>{if(src.indexOf("foto/")===0&&!im.dataset.r){im.dataset.r="1";im.src=src.slice(5)}else $("arch").classList.remove("ld")};im.src=src}
+// Beberapa produk NEW: foto utamanya bergantian pelan (maks. 5), titik kecil di bawah sebagai penanda. Satu produk / HERO_FOTO = tetap satu foto.
+let heroSig=null,heroT=0;
+function heroSlides(nl){
+ if(nl.length<2||matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+ const a=$("arch");let i=0;const dots=document.createElement("div");dots.className="hdots";dots.setAttribute("aria-hidden","true");
+ dots.innerHTML=nl.map((_,k)=>"<i"+(k?"":' class="on"')+"></i>").join("");a.appendChild(dots);
+ nl.forEach(u=>{const x=new Image();x.src=u});
+ heroT=setInterval(()=>{if(document.hidden)return;i=(i+1)%nl.length;const n=new Image();n.alt="";n.referrerPolicy="no-referrer";
+  n.onload=()=>{n.className="hn";const o=a.querySelector("img:not(.hn)")||a.querySelector("img");a.insertBefore(n,dots);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add("in")));
+   setTimeout(()=>{a.querySelectorAll("img").forEach(e=>{if(e!==n)e.remove()});},1100);
+   dots.querySelectorAll("i").forEach((d,k)=>d.classList.toggle("on",k===i))};n.src=nl[i]},3000)}
 let saleShown=null;
 function render(){
  const nw=D.filter(p=>yes(p.terbaru));
