@@ -12,7 +12,7 @@ from PIL import Image, ImageOps
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FOTO = os.path.join(ROOT, "foto")
 THUMB = os.path.join(FOTO, "t")
-WIDTH, QUALITY = 480, 74
+WIDTH, QUALITY = 720, 76
 EXT = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -32,7 +32,12 @@ def main(foto=FOTO):
         keep.add(tn)
         dst = os.path.join(thumb, tn)
         if os.path.exists(dst) and os.path.getmtime(dst) >= os.path.getmtime(src):
-            continue
+            try:  # foto kecil lama yang lebih sempit dari WIDTH dibuat ulang
+                with Image.open(src) as a, Image.open(dst) as b:
+                    if b.width >= min(WIDTH, ImageOps.exif_transpose(a).width):
+                        continue
+            except Exception:
+                continue
         try:
             im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
         except Exception as e:
