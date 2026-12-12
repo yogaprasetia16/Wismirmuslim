@@ -288,6 +288,7 @@ const track=(()=>{
   try{fetch(STATS_URL+"?h="+ev+"&k="+encodeURIComponent(key||"")+"&s="+sid,{mode:"no-cors",keepalive:true,credentials:"omit",referrerPolicy:"no-referrer"})}catch(e){}}})();
 function srcOf(){
  // Sumber dibaca otomatis (tanpa tanda di link): browser di dalam aplikasi Instagram/TikTok/Facebook, lalu asal link (referrer).
+ try{if(sessionStorage.getItem("wismir_src")==="qr")return "qr"}catch(e){}
  const ua=navigator.userAgent||"";
  if(/Instagram/i.test(ua))return "instagram";
  if(/musical_ly|BytedanceWebview|TikTok|trill/i.test(ua))return "tiktok";
